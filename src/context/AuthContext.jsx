@@ -52,8 +52,8 @@ export const AuthProvider = ({ children }) => {
   const login = (emailOrUsername, password) => {
     const existingUsers = JSON.parse(localStorage.getItem("jj_users") || "[]");
     const foundUser = existingUsers.find(
-      u => (u.email.toLowerCase() === emailOrUsername.toLowerCase() || 
-            u.username.toLowerCase() === emailOrUsername.toLowerCase())
+      u => (u.email?.toLowerCase() === emailOrUsername.toLowerCase() || 
+            u.username?.toLowerCase() === emailOrUsername.toLowerCase())
     );
 
     if (!foundUser) {
@@ -86,10 +86,10 @@ export const AuthProvider = ({ children }) => {
   const register = (username, email, password) => {
     const existingUsers = JSON.parse(localStorage.getItem("jj_users") || "[]");
     
-    if (existingUsers.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+    if (existingUsers.some(u => u.username?.toLowerCase() === username.toLowerCase())) {
       return { success: false, message: "Username already taken." };
     }
-    if (existingUsers.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+    if (existingUsers.some(u => u.email?.toLowerCase() === email.toLowerCase())) {
       return { success: false, message: "Email already registered." };
     }
 
@@ -98,9 +98,6 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem("jj_users", JSON.stringify(updatedList));
     setUsersList(updatedList);
 
-    localStorage.setItem("jj_session", JSON.stringify(newUser));
-    setUser(newUser);
-
     const initialProgress = {
       completedLessons: [],
       completedChallenges: [],
@@ -108,7 +105,6 @@ export const AuthProvider = ({ children }) => {
       badges: []
     };
     localStorage.setItem(`jj_progress_${username}`, JSON.stringify(initialProgress));
-    setProgress(initialProgress);
 
     return { success: true, user: newUser };
   };
@@ -131,15 +127,15 @@ export const AuthProvider = ({ children }) => {
     const existingUsers = JSON.parse(localStorage.getItem("jj_users") || "[]");
 
     // Check unique username (exclude current user)
-    if (newUsername.toLowerCase() !== user.username.toLowerCase()) {
-      if (existingUsers.some(u => u.username.toLowerCase() === newUsername.toLowerCase())) {
+    if (newUsername.toLowerCase() !== user.username?.toLowerCase()) {
+      if (existingUsers.some(u => u.username?.toLowerCase() === newUsername.toLowerCase())) {
         return { success: false, message: "Username already taken by another user." };
       }
     }
 
     // Check unique email (exclude current user)
-    if (newEmail.toLowerCase() !== user.email.toLowerCase()) {
-      if (existingUsers.some(u => u.email.toLowerCase() === newEmail.toLowerCase())) {
+    if (newEmail.toLowerCase() !== user.email?.toLowerCase()) {
+      if (existingUsers.some(u => u.email?.toLowerCase() === newEmail.toLowerCase())) {
         return { success: false, message: "Email already used by another account." };
       }
     }
@@ -148,7 +144,7 @@ export const AuthProvider = ({ children }) => {
 
     // Update user in list
     const updatedUsers = existingUsers.map(u => {
-      if (u.username.toLowerCase() === oldUsername.toLowerCase()) {
+      if (u.username?.toLowerCase() === oldUsername.toLowerCase()) {
         return { ...u, username: newUsername, email: newEmail };
       }
       return u;
@@ -182,7 +178,7 @@ export const AuthProvider = ({ children }) => {
 
     const existingUsers = JSON.parse(localStorage.getItem("jj_users") || "[]");
     const updatedUsers = existingUsers.map(u => {
-      if (u.username.toLowerCase() === user.username.toLowerCase()) {
+      if (u.username?.toLowerCase() === user.username?.toLowerCase()) {
         return { ...u, password: newPassword };
       }
       return u;
@@ -221,43 +217,58 @@ export const AuthProvider = ({ children }) => {
 
   const checkAndAddBadges = (progressObj, xpVal) => {
     const newBadges = [...progressObj.badges];
+    const lessons = progressObj.completedLessons;
+    const challenges = progressObj.completedChallenges;
 
-    if (xpVal >= 100 && !newBadges.includes("Junior Coder")) {
-      newBadges.push("Junior Coder");
-    }
-    if (xpVal >= 250 && !newBadges.includes("Polyglot Coder")) {
-      newBadges.push("Polyglot Coder");
-    }
-    if (xpVal >= 400 && !newBadges.includes("Java Guru")) {
-      newBadges.push("Java Guru");
-    }
+    // ── XP milestone badges ──
+    if (xpVal >= 50   && !newBadges.includes("First Steps"))       newBadges.push("First Steps");
+    if (xpVal >= 200  && !newBadges.includes("Junior Coder"))      newBadges.push("Junior Coder");
+    if (xpVal >= 500  && !newBadges.includes("Intermediate Dev"))  newBadges.push("Intermediate Dev");
+    if (xpVal >= 900  && !newBadges.includes("Polyglot Coder"))    newBadges.push("Polyglot Coder");
+    if (xpVal >= 1500 && !newBadges.includes("Java Guru"))         newBadges.push("Java Guru");
+    if (xpVal >= 2500 && !newBadges.includes("Code Wizard"))       newBadges.push("Code Wizard");
 
-    if (progressObj.completedLessons.includes("basics-1") && !newBadges.includes("Hello Java")) {
+    // ── Lesson-specific badges ──
+    if (lessons.includes("basics-1") && !newBadges.includes("Hello Java"))
       newBadges.push("Hello Java");
-    }
-    if (
-      progressObj.completedLessons.includes("control-flow-1") && 
-      progressObj.completedLessons.includes("control-flow-2") && 
-      !newBadges.includes("Logic Master")
-    ) {
+    if (lessons.includes("control-flow-1") && lessons.includes("control-flow-2") && !newBadges.includes("Logic Master"))
       newBadges.push("Logic Master");
-    }
-    if (progressObj.completedLessons.includes("oop-1") && !newBadges.includes("Class Architect")) {
+    if ((lessons.includes("oop-1") || lessons.includes("oop-2") || lessons.includes("oop-3")) && !newBadges.includes("Class Architect"))
       newBadges.push("Class Architect");
-    }
-    if (progressObj.completedChallenges.length >= 3 && !newBadges.includes("Compiler Explorer")) {
-      newBadges.push("Compiler Explorer");
-    }
+    if (lessons.includes("oop-3") && !newBadges.includes("Polymorphist"))
+      newBadges.push("Polymorphist");
+    if ((lessons.includes("collections-1") || lessons.includes("collections-2")) && !newBadges.includes("Data Collector"))
+      newBadges.push("Data Collector");
+    if (lessons.includes("recursion-1") && !newBadges.includes("Recursive Thinker"))
+      newBadges.push("Recursive Thinker");
+    if (lessons.includes("generics-lambdas") && !newBadges.includes("Lambda Sage"))
+      newBadges.push("Lambda Sage");
+    if (lessons.includes("exceptions-1") && !newBadges.includes("Error Handler"))
+      newBadges.push("Error Handler");
+    if (lessons.includes("arrays-1") && !newBadges.includes("Array Wrangler"))
+      newBadges.push("Array Wrangler");
+
+    // ── Challenge completion badges ──
+    if (challenges.length >= 1  && !newBadges.includes("First Challenge"))   newBadges.push("First Challenge");
+    if (challenges.length >= 3  && !newBadges.includes("Compiler Explorer")) newBadges.push("Compiler Explorer");
+    if (challenges.length >= 7  && !newBadges.includes("Problem Solver"))    newBadges.push("Problem Solver");
+    if (challenges.length >= 12 && !newBadges.includes("Challenge Master")) newBadges.push("Challenge Master");
+    if (challenges.length >= 17 && !newBadges.includes("Full Completionist")) newBadges.push("Full Completionist");
+
+    // ── Lesson count badges ──
+    if (lessons.length >= 5  && !newBadges.includes("Diligent Learner"))   newBadges.push("Diligent Learner");
+    if (lessons.length >= 10 && !newBadges.includes("Curriculum Finisher")) newBadges.push("Curriculum Finisher");
+    if (lessons.length >= 17 && !newBadges.includes("Grand Scholar"))       newBadges.push("Grand Scholar");
 
     progressObj.badges = newBadges;
   };
 
-  const completeLesson = (lessonId) => {
+  const completeLesson = (lessonId, xpGiven = 50) => {
     if (!user) return;
     setProgress(prev => {
       if (prev.completedLessons.includes(lessonId)) return prev;
       const updatedLessons = [...prev.completedLessons, lessonId];
-      const newXP = prev.xp + 50;
+      const newXP = prev.xp + xpGiven;
       const updated = { ...prev, completedLessons: updatedLessons, xp: newXP };
       
       checkAndAddBadges(updated, newXP);
@@ -286,7 +297,7 @@ export const AuthProvider = ({ children }) => {
 
   const updateLeaderboard = (username, xpVal, badgesList) => {
     const existingUsers = JSON.parse(localStorage.getItem("jj_users") || "[]");
-    const userIndex = existingUsers.findIndex(u => u.username.toLowerCase() === username.toLowerCase());
+    const userIndex = existingUsers.findIndex(u => u.username?.toLowerCase() === username.toLowerCase());
     
     if (userIndex !== -1) {
       existingUsers[userIndex].xp = xpVal;

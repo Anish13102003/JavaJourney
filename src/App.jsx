@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   BookOpen, 
   Code2, 
@@ -27,12 +27,14 @@ import {
   Settings,
   KeyRound,
   BarChart3,
-  X
+  X,
+  Loader2
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { lessonsData } from './data/lessonsData';
 import { challengesData } from './data/challengesData';
-import { runJavaCode } from './utils/JavaInterpreter';
+import CodeEditorPane from './components/CodeEditorPane';
+import AuthForm from './components/AuthForm';
 
 export default function App() {
   const { 
@@ -49,17 +51,7 @@ export default function App() {
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [authMode, setAuthMode] = useState('login');
   
-  // Auth Form State
-  const [usernameInput, setUsernameInput] = useState('');
-  const [emailInput, setEmailInput] = useState('');
-  const [passwordInput, setPasswordInput] = useState('');
-  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [authError, setAuthError] = useState('');
-
   // Profile Dropdown State
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const profileDropdownRef = useRef(null);
@@ -95,6 +87,11 @@ export default function App() {
   const [outputResult, setOutputResult] = useState({ success: true, stdout: [], stderr: [] });
   const [testResults, setTestResults] = useState([]);
   const [hasTested, setHasTested] = useState(false);
+  const workerRef = useRef(null);
+  const workerTimeoutRef = useRef(null);
+
+  // Stable callback for CodeEditorPane — won't cause child re-mount on every render
+  const handleCodeChange = useCallback((val) => setCode(val), []);
 
   // Sync editor code when challenge selection changes
   useEffect(() => {
@@ -131,69 +128,6 @@ export default function App() {
       setPwdMsg({ type: '', text: '' });
     }
   }, [profileModalOpen, user]);
-
-  // Handle Auth submission
-  const handleAuthSubmit = (e) => {
-    e.preventDefault();
-    setAuthError('');
-
-    if (authMode === 'login') {
-      if (!emailInput.trim()) {
-        setAuthError('Please enter your email or username');
-        return;
-      }
-      if (!passwordInput) {
-        setAuthError('Please enter your password');
-        return;
-      }
-      const res = login(emailInput.trim(), passwordInput);
-      if (res.success) {
-        setEmailInput('');
-        setPasswordInput('');
-      } else {
-        setAuthError(res.message);
-      }
-    } else {
-      // Register
-      if (!usernameInput.trim()) {
-        setAuthError('Please enter a username');
-        return;
-      }
-      if (usernameInput.trim().length < 3) {
-        setAuthError('Username must be at least 3 characters');
-        return;
-      }
-      if (!emailInput.trim()) {
-        setAuthError('Please enter your email');
-        return;
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.trim())) {
-        setAuthError('Please enter a valid email address');
-        return;
-      }
-      if (!passwordInput) {
-        setAuthError('Please enter a password');
-        return;
-      }
-      if (passwordInput.length < 6) {
-        setAuthError('Password must be at least 6 characters');
-        return;
-      }
-      if (passwordInput !== confirmPasswordInput) {
-        setAuthError('Passwords do not match');
-        return;
-      }
-      const res = register(usernameInput.trim(), emailInput.trim(), passwordInput);
-      if (res.success) {
-        setUsernameInput('');
-        setEmailInput('');
-        setPasswordInput('');
-        setConfirmPasswordInput('');
-      } else {
-        setAuthError(res.message);
-      }
-    }
-  };
 
   // Handle Profile Update
   const handleProfileUpdate = (e) => {
@@ -255,10 +189,10 @@ export default function App() {
     setQuizSubmitted(true);
 
     if (score === selectedLesson.quiz.length) {
-      completeLesson(selectedLesson.id);
-      setLessonFeedback('Perfect! You answered all questions correctly and earned 50 XP!');
+      completeLesson(selectedLesson.id, selectedLesson.xp);
+      setLessonFeedback(`Perfect! You answered all questions correctly and earned ${selectedLesson.xp} XP!`);
     } else {
-      setLessonFeedback(`You scored ${score}/${selectedLesson.quiz.length}. Try checking the lessons and refine your answers!`);
+      setLessonFeedback(`You scored ${score}/${selectedLesson.quiz.length}. Review the lesson content and try again!`);
     }
   };
 
@@ -269,20 +203,58 @@ export default function App() {
     setLessonFeedback('');
   };
 
-  // Compiler: Run Code
-  const handleRunCode = () => {
+  // ── Web Worker execution helpers ──
+  const killWorker = useCallback(() => {
+    if (workerTimeoutRef.current) clearTimeout(workerTimeoutRef.current);
+    if (workerRef.current) {
+      workerRef.current.terminate();
+      workerRef.current = null;
+    }
+  }, []);
+
+  const createWorker = useCallback(() => {
+    killWorker();
+    const worker = new Worker(new URL('./utils/javaWorker.js', import.meta.url), { type: 'module' });
+    workerRef.current = worker;
+    return worker;
+  }, [killWorker]);
+
+  // Compiler: Run Code (non-blocking via Web Worker)
+  const handleRunCode = useCallback(() => {
     setIsRunning(true);
     setConsoleTab('output');
-    const inputLines = customInput.split('\n').map(l => l.trim()).filter(l => l !== '');
-    setTimeout(() => {
-      const result = runJavaCode(code, inputLines);
-      setOutputResult(result);
-      setIsRunning(false);
-    }, 300);
-  };
+    const inputLines = customInput.split('\n').map(l => l.trim()).filter(Boolean);
 
-  // Compiler: Run Tests & Submit
-  const handleSubmitCode = () => {
+    const worker = createWorker();
+
+    // 8-second timeout guard for truly infinite programs
+    workerTimeoutRef.current = setTimeout(() => {
+      killWorker();
+      setOutputResult({ success: false, stdout: [], stderr: ['Time Limit Exceeded: Program ran longer than 8 seconds. Check for infinite loops.'] });
+      setIsRunning(false);
+    }, 8000);
+
+    worker.onmessage = (e) => {
+      if (e.data.type === 'run_result') {
+        clearTimeout(workerTimeoutRef.current);
+        setOutputResult(e.data.result);
+        setIsRunning(false);
+        workerRef.current = null;
+      }
+    };
+
+    worker.onerror = (err) => {
+      clearTimeout(workerTimeoutRef.current);
+      setOutputResult({ success: false, stdout: [], stderr: [`Worker Error: ${err.message}`] });
+      setIsRunning(false);
+      workerRef.current = null;
+    };
+
+    worker.postMessage({ type: 'run', code, inputs: inputLines });
+  }, [code, customInput, createWorker, killWorker]);
+
+  // Compiler: Run Tests & Submit (non-blocking via Web Worker)
+  const handleSubmitCode = useCallback(() => {
     if (!selectedChallenge) {
       handleRunCode();
       return;
@@ -291,56 +263,40 @@ export default function App() {
     setConsoleTab('tests');
     setHasTested(true);
 
-    setTimeout(() => {
-      const results = [];
-      let allPassed = true;
+    const worker = createWorker();
 
-      selectedChallenge.testCases.forEach((tc) => {
-        const result = runJavaCode(code, tc.inputs);
-        const cleanStdout = result.stdout.map(l => l.trim()).filter(l => l !== '');
-        const cleanExpected = tc.expectedStdout.map(l => l.trim()).filter(l => l !== '');
-        const passed = result.success && 
-                       cleanStdout.length === cleanExpected.length && 
-                       cleanStdout.every((val, idx) => val === cleanExpected[idx]);
-
-        if (!passed) allPassed = false;
-        results.push({
-          passed,
-          description: tc.description,
-          got: cleanStdout.join('\n'),
-          expected: cleanExpected.join('\n'),
-          errors: result.stderr.join('\n')
-        });
-      });
-
-      setTestResults(results);
+    workerTimeoutRef.current = setTimeout(() => {
+      killWorker();
+      setTestResults([{ passed: false, description: 'All Tests', got: '', expected: '', errors: 'Time Limit Exceeded: Tests ran too long. Check for infinite loops.' }]);
       setIsRunning(false);
-      if (allPassed) {
-        completeChallenge(selectedChallenge.id, selectedChallenge.xp);
+    }, 15000);
+
+    worker.onmessage = (e) => {
+      if (e.data.type === 'test_result') {
+        clearTimeout(workerTimeoutRef.current);
+        setTestResults(e.data.results);
+        setIsRunning(false);
+        workerRef.current = null;
+        if (e.data.allPassed) {
+          completeChallenge(selectedChallenge.id, selectedChallenge.xp);
+        }
       }
-    }, 400);
-  };
+    };
+
+    worker.onerror = (err) => {
+      clearTimeout(workerTimeoutRef.current);
+      setTestResults([{ passed: false, description: 'Execution Error', got: '', expected: '', errors: err.message }]);
+      setIsRunning(false);
+      workerRef.current = null;
+    };
+
+    worker.postMessage({ type: 'test', code, testCases: selectedChallenge.testCases });
+  }, [code, selectedChallenge, handleRunCode, createWorker, killWorker, completeChallenge]);
+
+  // Cleanup worker on unmount
+  useEffect(() => { return () => killWorker(); }, [killWorker]);
 
   const calculateLevel = (xp) => Math.floor(xp / 100) + 1;
-
-  // Input field component for consistency
-  const InputField = ({ icon: Icon, type = "text", placeholder, value, onChange, showToggle, onToggle, showValue }) => (
-    <div className="relative">
-      <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-      <input 
-        type={showToggle ? (showValue ? "text" : "password") : type}
-        placeholder={placeholder}
-        value={value}
-        onChange={onChange}
-        className="w-full bg-slate-950/80 border border-slate-800 rounded-xl py-3 pl-10 pr-10 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all text-sm"
-      />
-      {showToggle && (
-        <button type="button" onClick={onToggle} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors">
-          {showValue ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-        </button>
-      )}
-    </div>
-  );
 
   // ─────────────────────────────────────────
   //  AUTH SCREEN (Not Logged In)
@@ -402,110 +358,7 @@ export default function App() {
 
           {/* Auth Card */}
           <div className="lg:col-span-5">
-            <div className="glass p-8 rounded-2xl shadow-2xl relative">
-              <div className="absolute top-0 right-0 p-3 text-xs text-indigo-400 flex items-center gap-1">
-                <Shield className="w-3.5 h-3.5" /> Secured
-              </div>
-              
-              {/* Tab toggles */}
-              <div className="flex border-b border-slate-800/60 pb-4 mb-6">
-                <button 
-                  onClick={() => { setAuthMode('login'); setAuthError(''); }}
-                  className={`flex-1 text-center font-bold pb-2 transition-all ${authMode === 'login' ? 'text-indigo-400 border-b-2 border-indigo-400' : 'text-slate-400 hover:text-slate-200'}`}
-                >
-                  Sign In
-                </button>
-                <button 
-                  onClick={() => { setAuthMode('register'); setAuthError(''); }}
-                  className={`flex-1 text-center font-bold pb-2 transition-all ${authMode === 'register' ? 'text-indigo-400 border-b-2 border-indigo-400' : 'text-slate-400 hover:text-slate-200'}`}
-                >
-                  Create Account
-                </button>
-              </div>
-
-              <form onSubmit={handleAuthSubmit} className="space-y-4">
-                {/* Register: Username */}
-                {authMode === 'register' && (
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Username</label>
-                    <InputField 
-                      icon={User}
-                      placeholder="e.g. james_gosling"
-                      value={usernameInput}
-                      onChange={(e) => setUsernameInput(e.target.value)}
-                    />
-                  </div>
-                )}
-
-                {/* Email / Username */}
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                    {authMode === 'login' ? 'Email or Username' : 'Email Address'}
-                  </label>
-                  <InputField 
-                    icon={Mail}
-                    type="text"
-                    placeholder={authMode === 'login' ? "email@example.com or username" : "email@example.com"}
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                  />
-                </div>
-
-                {/* Password */}
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Password</label>
-                  <InputField 
-                    icon={Lock}
-                    type="password"
-                    placeholder="Enter your password"
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                    showToggle={true}
-                    onToggle={() => setShowPassword(!showPassword)}
-                    showValue={showPassword}
-                  />
-                </div>
-
-                {/* Confirm Password (Register only) */}
-                {authMode === 'register' && (
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Confirm Password</label>
-                    <InputField 
-                      icon={Lock}
-                      type="password"
-                      placeholder="Re-enter your password"
-                      value={confirmPasswordInput}
-                      onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                      showToggle={true}
-                      onToggle={() => setShowConfirmPassword(!showConfirmPassword)}
-                      showValue={showConfirmPassword}
-                    />
-                  </div>
-                )}
-
-                {authError && (
-                  <div className="text-rose-400 bg-rose-500/10 border border-rose-500/20 p-3 rounded-lg text-xs flex items-center gap-2">
-                    <XCircle className="w-4 h-4 shrink-0" /> {authError}
-                  </div>
-                )}
-
-                <button 
-                  type="submit"
-                  className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-semibold py-3 rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
-                >
-                  {authMode === 'login' ? 'Sign In to Account' : 'Create Account'}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
-
-              <div className="text-center mt-5 text-xs text-slate-500">
-                {authMode === 'login' ? (
-                  <span>Don't have an account? <button onClick={() => { setAuthMode('register'); setAuthError(''); }} className="text-indigo-400 font-semibold hover:underline">Sign up free</button></span>
-                ) : (
-                  <span>Already registered? <button onClick={() => { setAuthMode('login'); setAuthError(''); }} className="text-indigo-400 font-semibold hover:underline">Sign in</button></span>
-                )}
-              </div>
-            </div>
+            <AuthForm login={login} register={register} />
           </div>
         </main>
 
@@ -1152,41 +1005,61 @@ export default function App() {
 
                   <div className="prose prose-invert max-w-none text-slate-350 text-sm leading-relaxed space-y-4">
                     {selectedLesson.content.split('\n\n').map((paragraph, pIdx) => {
-                      if (paragraph.startsWith('###')) {
-                        return <h3 key={pIdx} className="text-lg font-bold text-white mt-6 mb-2 border-l-2 border-indigo-500 pl-2">{paragraph.replace('###', '').trim()}</h3>;
+                      // H4 heading (#### must come before ###)
+                      if (paragraph.trimStart().startsWith('####')) {
+                        return <h4 key={pIdx} className="text-sm font-extrabold text-slate-200 mt-4 mb-1">{paragraph.replace(/#{3,}/, '').trim()}</h4>;
                       }
-                      if (paragraph.startsWith('####')) {
-                        return <h4 key={pIdx} className="text-sm font-extrabold text-slate-200 mt-4 mb-1">{paragraph.replace('####', '').trim()}</h4>;
+                      // H3 heading
+                      if (paragraph.trimStart().startsWith('###')) {
+                        return <h3 key={pIdx} className="text-lg font-bold text-white mt-6 mb-2 border-l-2 border-indigo-500 pl-3">{paragraph.replace(/#{3,}/, '').trim()}</h3>;
                       }
-                      if (paragraph.startsWith('1.') || paragraph.startsWith('-')) {
+                      // Numbered or bulleted lists
+                      if (/^\d+\.\s/.test(paragraph.trimStart()) || paragraph.trimStart().startsWith('- ')) {
                         return (
-                          <ul key={pIdx} className="list-disc list-inside space-y-1.5 pl-2 my-2">
-                            {paragraph.split('\n').map((li, lIdx) => (
-                              <li key={lIdx} className="text-slate-300">
-                                {li.replace(/^(\d+\.|\-)\s*/, '').replace(/\*\*(.*?)\*\*/g, '$1')}
+                          <ul key={pIdx} className="space-y-1.5 pl-2 my-2">
+                            {paragraph.split('\n').filter(l => l.trim()).map((li, lIdx) => (
+                              <li key={lIdx} className="text-slate-300 flex gap-2">
+                                <span className="text-indigo-400 shrink-0 mt-0.5">{/^\d+\./.test(li.trim()) ? li.trim().match(/^(\d+\.)/)[1] : '•'}</span>
+                                <span dangerouslySetInnerHTML={{ __html: li.replace(/^(\d+\.|-)\s*/, '').replace(/\*\*(.*?)\*\*/g, '<strong class="text-slate-100">$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>') }} />
                               </li>
                             ))}
                           </ul>
                         );
                       }
-                      if (paragraph.startsWith('> [!')) {
-                        const type = paragraph.includes('WARNING') ? 'warning' : 'note';
-                        const text = paragraph.replace(/>\s*\[!(NOTE|WARNING)\]\n/, '').replace(/>\s*/g, '');
+                      // Callout blocks (> [!NOTE] or > [!WARNING])
+                      if (paragraph.trimStart().startsWith('> [!')) {
+                        const isWarning = paragraph.includes('WARNING');
+                        const isCaution = paragraph.includes('CAUTION');
+                        const text = paragraph.replace(/> \[!(NOTE|WARNING|CAUTION|TIP|IMPORTANT)\]\n?/, '').replace(/^> ?/gm, '').trim();
+                        const colorClass = isWarning || isCaution
+                          ? 'bg-amber-500/5 border-amber-500/20 text-amber-200'
+                          : 'bg-indigo-500/5 border-indigo-500/20 text-indigo-200';
+                        const label = isWarning ? 'WARNING' : isCaution ? 'CAUTION' : 'NOTE';
                         return (
-                          <div key={pIdx} className={`p-4 rounded-xl border my-4 text-xs ${type === 'warning' ? 'bg-amber-500/5 border-amber-500/20 text-amber-200' : 'bg-indigo-500/5 border-indigo-500/20 text-indigo-200'}`}>
-                            <strong>{type.toUpperCase()}:</strong> {text}
+                          <div key={pIdx} className={`p-4 rounded-xl border my-4 text-xs leading-relaxed ${colorClass}`}>
+                            <div className="font-extrabold mb-1 uppercase tracking-wide opacity-70">{label}</div>
+                            <span dangerouslySetInnerHTML={{ __html: text.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
                           </div>
                         );
                       }
-                      if (paragraph.startsWith('```')) {
-                        const rawCode = paragraph.replace(/```(java|javascript)?/g, '').trim();
+                      // Code blocks
+                      if (paragraph.trimStart().startsWith('```')) {
+                        const rawCode = paragraph.replace(/```[\w]*\n?/g, '').replace(/```$/g, '').trim();
                         return (
-                          <pre key={pIdx} className="bg-slate-950/80 border border-slate-800 p-4 rounded-xl font-mono text-xs overflow-x-auto text-indigo-300 leading-normal my-4">
+                          <pre key={pIdx} className="bg-slate-950/80 border border-slate-800 p-4 rounded-xl font-mono text-xs overflow-x-auto text-indigo-300 leading-relaxed my-4">
                             <code>{rawCode}</code>
                           </pre>
                         );
                       }
-                      return <p key={pIdx}>{paragraph}</p>;
+                      
+                      // Fallback for regular text paragraphs
+                      return (
+                        <p key={pIdx} className="text-slate-300" dangerouslySetInnerHTML={{ 
+                          __html: paragraph
+                            .replace(/`([^`]+)`/g, '<code class="bg-slate-800/50 px-1 py-0.5 rounded text-indigo-300">$1</code>')
+                            .replace(/\*\*(.*?)\*\*/g, '<strong class="text-slate-100 font-bold">$1</strong>') 
+                        }} />
+                      );
                     })}
                   </div>
 
@@ -1219,7 +1092,7 @@ export default function App() {
                   <div className="space-y-6">
                     {selectedLesson.quiz.map((q, qIdx) => (
                       <div key={qIdx} className="space-y-3">
-                        <div className="text-sm font-bold text-slate-200">{qIdx + 1}. {q.question}</div>
+                        <div className="text-sm font-bold text-cyan-400">{qIdx + 1}. {q.question}</div>
                         <div className="grid gap-2">
                           {q.options.map((option, oIdx) => {
                             const isSelected = quizAnswers[qIdx] === oIdx;
@@ -1231,7 +1104,7 @@ export default function App() {
                                 className={`w-full text-left p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between transition-all ${
                                   isSelected 
                                     ? 'bg-indigo-600/10 border-indigo-500 text-indigo-300' 
-                                    : 'bg-slate-900/30 border-slate-900 text-slate-400 hover:bg-slate-900/60 hover:text-slate-200'
+                                    : 'bg-slate-900/30 border-slate-900 text-purple-300 hover:bg-slate-900/60 hover:text-purple-200'
                                 }`}
                               >
                                 <span>{option}</span>
@@ -1360,56 +1233,54 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Java IDE */}
-                <div className="glass rounded-2xl border border-slate-800 overflow-hidden flex flex-col">
-                  <div className="bg-slate-950/80 px-5 py-3 border-b border-slate-900 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 font-mono text-slate-400">
-                      <Terminal className="w-4 h-4 text-indigo-400" />
-                      <span>Main.java</span>
-                    </div>
-                    <div className="text-[10px] text-slate-500">JDK 17 simulation</div>
-                  </div>
+                {/* Java IDE — rendered by memoized CodeEditorPane */}
+                <CodeEditorPane
+                  initialCode={code}
+                  onCodeChange={handleCodeChange}
+                />
 
-                  <div className="flex bg-[#0b0f19] font-mono text-sm leading-relaxed p-4 min-h-[300px] relative">
-                    <div className="select-none text-right pr-4 text-slate-700 border-r border-slate-900/80 w-10">
-                      {code.split('\n').map((_, idx) => <div key={idx}>{idx + 1}</div>)}
-                    </div>
-                    <textarea
-                      value={code}
-                      onChange={(e) => setCode(e.target.value)}
-                      spellCheck="false"
-                      className="flex-grow bg-transparent pl-4 text-slate-100 placeholder-slate-800 focus:outline-none resize-none font-mono text-sm leading-relaxed min-h-[300px]"
-                      style={{ tabSize: 4 }}
-                      placeholder="// Enter Java Code here..."
-                    />
-                  </div>
-
-                  <div className="bg-slate-950/40 p-4 border-t border-slate-900 grid sm:grid-cols-2 gap-4">
+                {/* Stdin + Run/Submit controls */}
+                <div className="glass rounded-2xl border border-slate-800 overflow-hidden">
+                  <div className="bg-slate-950/40 p-4 grid sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">Standard Input (Stdin)</label>
                       <textarea
-                        rows="2"
+                        rows="3"
                         placeholder="Provide mock Scanner inputs here (one per line)..."
                         value={customInput}
                         onChange={(e) => setCustomInput(e.target.value)}
-                        className="w-full bg-[#05070e] border border-slate-900 rounded-lg p-2 text-xs font-mono focus:outline-none focus:border-indigo-500 text-slate-300 placeholder-slate-700"
+                        className="w-full bg-[#05070e] border border-slate-900 rounded-lg p-2.5 text-xs font-mono focus:outline-none focus:border-indigo-500 text-slate-300 placeholder-slate-700 resize-none"
                       />
+                      <p className="text-[10px] text-slate-600 mt-1">Each line = one Scanner.next() / nextLine() call</p>
                     </div>
-                    <div className="flex items-end justify-end gap-3 pb-1">
-                      <button
-                        onClick={handleRunCode}
-                        disabled={isRunning}
-                        className="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all disabled:opacity-50"
-                      >
-                        <Play className="w-3.5 h-3.5 text-slate-400" /> Run Program
-                      </button>
+                    <div className="flex items-end justify-end gap-2.5 pb-1">
+                      {isRunning ? (
+                        <button
+                          onClick={killWorker}
+                          className="bg-rose-900/40 hover:bg-rose-800/50 border border-rose-700/40 text-rose-400 font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all"
+                        >
+                          <X className="w-3.5 h-3.5" /> Stop
+                        </button>
+                      ) : (
+                        <button
+                          onClick={handleRunCode}
+                          disabled={isRunning}
+                          className="bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all disabled:opacity-50"
+                        >
+                          <Play className="w-3.5 h-3.5 text-slate-400" /> Run Program
+                        </button>
+                      )}
                       {selectedChallenge && (
                         <button
                           onClick={handleSubmitCode}
                           disabled={isRunning}
-                          className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all shadow-md shadow-indigo-500/10 disabled:opacity-50"
+                          className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 transition-all shadow-md shadow-indigo-500/10"
                         >
-                          <Check className="w-3.5 h-3.5" /> Submit Challenge
+                          {isRunning ? (
+                            <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Running...</>
+                          ) : (
+                            <><Check className="w-3.5 h-3.5" /> Submit Challenge</>
+                          )}
                         </button>
                       )}
                     </div>
@@ -1435,10 +1306,14 @@ export default function App() {
                     )}
                   </div>
 
-                  <div className="bg-[#05070e] p-5 font-mono text-xs min-h-[140px] max-h-[250px] overflow-y-auto relative">
+                  <div className="bg-[#05070e] p-5 font-mono text-xs min-h-[160px] max-h-[260px] overflow-y-auto relative">
                     {isRunning && (
-                      <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-[1px] flex items-center justify-center text-indigo-400 gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-ping"></span> Compiling class definitions...
+                      <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 z-10">
+                        <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
+                        <span className="text-indigo-300 text-xs font-semibold tracking-wide">Executing Java program...</span>
+                        <button onClick={killWorker} className="text-[10px] text-rose-400 border border-rose-700/30 px-3 py-1 rounded-lg hover:bg-rose-900/20 transition-all">
+                          Force Stop
+                        </button>
                       </div>
                     )}
 

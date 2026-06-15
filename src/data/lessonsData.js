@@ -153,6 +153,21 @@ public class Variables {
     }
 }
 \`\`\`
+
+---
+
+### Type Casting
+Type casting converts one data type to another.
+- **Widening (Implicit)**: Smaller type → Larger type (automatic, safe).
+- **Narrowing (Explicit)**: Larger type → Smaller type (requires manual cast, may lose precision).
+
+\`\`\`java
+int myInt = 9;
+double myDouble = myInt;       // Widening (auto)
+
+double pi = 3.14;
+int piInt = (int) pi;          // Narrowing → piInt = 3 (decimal dropped)
+\`\`\`
 `,
     quiz: [
       {
@@ -176,9 +191,133 @@ public class Variables {
         ],
         correctAnswer: 2,
         explanation: "You must append 'f' or 'F' to a float literal (e.g. 5.5f) because decimal numbers are treated as double literals by default."
+      },
+      {
+        question: "What is the result of narrowing cast: (int) 9.99 in Java?",
+        options: [
+          "10",
+          "9",
+          "9.99",
+          "Compilation error"
+        ],
+        correctAnswer: 1,
+        explanation: "Narrowing cast from double to int truncates (drops) the decimal part. (int) 9.99 results in 9, not 10 — it does NOT round."
       }
     ],
     recommendedChallengeId: "variable-swap"
+  },
+  {
+    id: "basics-3",
+    category: "Java Basics",
+    title: "Operators & Expressions",
+    difficulty: "Beginner",
+    xp: 65,
+    summary: "Master arithmetic, relational, logical, and assignment operators in Java.",
+    content: `### What are Operators?
+Operators are special symbols that perform operations on one, two, or three operands and return a result. Java provides a rich set of operators to manipulate variables.
+
+---
+
+### 1. Arithmetic Operators
+Used to perform basic mathematical operations:
+| Operator | Name | Example | Result |
+| :--- | :--- | :--- | :--- |
+| \`+\` | Addition | \`5 + 3\` | \`8\` |
+| \`-\` | Subtraction | \`10 - 4\` | \`6\` |
+| \`*\` | Multiplication | \`4 * 3\` | \`12\` |
+| \`/\` | Division | \`10 / 4\` | \`2\` (integer!) |
+| \`%\` | Modulo (Remainder) | \`10 % 3\` | \`1\` |
+
+> [!WARNING]
+> Integer division truncates the decimal! \`10 / 4\` is \`2\`, not \`2.5\`. To get a decimal result, use \`10.0 / 4\` or cast: \`(double) 10 / 4\`.
+
+---
+
+### 2. Relational (Comparison) Operators
+Return a \`boolean\` value (\`true\` or \`false\`):
+| Operator | Meaning | Example |
+| :--- | :--- | :--- |
+| \`==\` | Equal to | \`5 == 5\` → true |
+| \`!=\` | Not equal to | \`5 != 3\` → true |
+| \`>\` | Greater than | \`7 > 4\` → true |
+| \`<\` | Less than | \`3 < 9\` → true |
+| \`>=\` | Greater or equal | \`5 >= 5\` → true |
+| \`<=\` | Less or equal | \`3 <= 4\` → true |
+
+---
+
+### 3. Logical Operators
+Combine multiple boolean conditions:
+- **\`&&\` (AND)**: Both conditions must be true.
+- **\`||\` (OR)**: At least one condition must be true.
+- **\`!\` (NOT)**: Inverts a boolean value.
+
+\`\`\`java
+boolean a = true;
+boolean b = false;
+System.out.println(a && b);   // false (both must be true)
+System.out.println(a || b);   // true  (one can be true)
+System.out.println(!a);       // false (inverted)
+\`\`\`
+
+---
+
+### 4. Assignment Operators
+Shorthand to perform operation and assign in one step:
+| Operator | Equivalent to |
+| :--- | :--- |
+| \`x += 5\` | \`x = x + 5\` |
+| \`x -= 3\` | \`x = x - 3\` |
+| \`x *= 2\` | \`x = x * 2\` |
+| \`x /= 4\` | \`x = x / 4\` |
+| \`x %= 3\` | \`x = x % 3\` |
+
+---
+
+### 5. Increment & Decrement
+\`\`\`java
+int x = 5;
+x++;    // x is now 6 (post-increment)
+++x;    // x is now 7 (pre-increment)
+x--;    // x is now 6 (post-decrement)
+\`\`\`
+`,
+    quiz: [
+      {
+        question: "What does the expression 17 % 5 evaluate to in Java?",
+        options: [
+          "3",
+          "2",
+          "0",
+          "3.4"
+        ],
+        correctAnswer: 1,
+        explanation: "The % modulo operator returns the remainder of integer division. 17 / 5 = 3 remainder 2, so 17 % 5 = 2."
+      },
+      {
+        question: "What is the result of (int) 10 / 4 in Java?",
+        options: [
+          "2.5",
+          "2",
+          "3",
+          "Compilation error"
+        ],
+        correctAnswer: 1,
+        explanation: "When both operands are integers, Java performs integer division (truncates decimals). 10 / 4 = 2 in integer arithmetic."
+      },
+      {
+        question: "Which logical operator returns true only when both operands are true?",
+        options: [
+          "||",
+          "!",
+          "&&",
+          "^"
+        ],
+        correctAnswer: 2,
+        explanation: "The && (AND) operator requires both conditions to be true to return true. If either is false, the result is false."
+      }
+    ],
+    recommendedChallengeId: "even-or-odd"
   },
   {
     id: "control-flow-1",
@@ -318,6 +457,18 @@ do {
 
 ---
 
+### 4. The Enhanced \`for-each\` Loop
+Used specifically for iterating over arrays and collections without needing an index:
+
+\`\`\`java
+int[] numbers = {10, 20, 30, 40, 50};
+for (int num : numbers) {
+    System.out.println(num);
+}
+\`\`\`
+
+---
+
 ### Loop Control: \`break\` vs \`continue\`
 - **\`break\`**: Instantly exits the entire loop.
 - **\`continue\`**: Skips the rest of the current iteration and jumps directly to the next condition check.
@@ -344,6 +495,129 @@ do {
         ],
         correctAnswer: 1,
         explanation: "break terminates the loop immediately. continue skips only the rest of the current iteration and starts the next iteration check."
+      }
+    ],
+    recommendedChallengeId: "factorial-calc"
+  },
+  {
+    id: "arrays-1",
+    category: "Arrays & Collections",
+    title: "Arrays in Java",
+    difficulty: "Beginner",
+    xp: 85,
+    summary: "Store and manage ordered collections of same-type data using Java arrays.",
+    content: `### What is an Array?
+An **array** is a container object that holds a fixed number of values of a **single type**. The length of an array is established when it is created and cannot be changed afterward.
+
+---
+
+### Declaring and Initializing Arrays
+\`\`\`java
+// Method 1: Declare then initialize
+int[] scores;
+scores = new int[5]; // creates an array of 5 ints (all initialized to 0)
+
+// Method 2: Declare and initialize at once
+int[] grades = new int[3];
+grades[0] = 90;
+grades[1] = 85;
+grades[2] = 92;
+
+// Method 3: Array literal (shorthand)
+String[] days = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday"};
+\`\`\`
+
+---
+
+### Accessing Array Elements
+Array elements are accessed using their **index** (0-based):
+\`\`\`java
+int[] nums = {10, 20, 30, 40, 50};
+System.out.println(nums[0]); // 10 (first element)
+System.out.println(nums[4]); // 50 (last element)
+System.out.println(nums.length); // 5 (total elements)
+\`\`\`
+
+> [!WARNING]
+> Accessing an index that is out of bounds (e.g., \`nums[5]\` when length is 5) throws an **ArrayIndexOutOfBoundsException** at runtime!
+
+---
+
+### Iterating Over Arrays
+\`\`\`java
+int[] numbers = {10, 20, 30, 40, 50};
+
+// Using a for loop with index
+for (int i = 0; i < numbers.length; i++) {
+    System.out.println("Index " + i + ": " + numbers[i]);
+}
+
+// Using enhanced for-each (cleaner)
+for (int n : numbers) {
+    System.out.println(n);
+}
+\`\`\`
+
+---
+
+### Multi-Dimensional Arrays
+\`\`\`java
+// 2D Array (matrix/table structure)
+int[][] matrix = {
+    {1, 2, 3},
+    {4, 5, 6},
+    {7, 8, 9}
+};
+
+// Access element at row 1, column 2
+System.out.println(matrix[1][2]); // 6
+\`\`\`
+
+---
+
+### Common Array Utilities
+\`\`\`java
+import java.util.Arrays;
+
+int[] arr = {5, 3, 1, 4, 2};
+Arrays.sort(arr);                              // Sort in-place
+System.out.println(Arrays.toString(arr));      // [1, 2, 3, 4, 5]
+int idx = Arrays.binarySearch(arr, 3);        // Find element (sorted array only)
+\`\`\`
+`,
+    quiz: [
+      {
+        question: "What is the index of the first element in a Java array?",
+        options: [
+          "1",
+          "-1",
+          "0",
+          "Depends on how it's declared"
+        ],
+        correctAnswer: 2,
+        explanation: "Java arrays are 0-indexed. The first element is always at index 0, the second at index 1, and the last at index (length - 1)."
+      },
+      {
+        question: "What exception is thrown when you access an array with an invalid index?",
+        options: [
+          "NullPointerException",
+          "ArrayIndexOutOfBoundsException",
+          "IllegalArgumentException",
+          "ClassCastException"
+        ],
+        correctAnswer: 1,
+        explanation: "Accessing an array with an out-of-range index (negative or >= length) causes an ArrayIndexOutOfBoundsException at runtime."
+      },
+      {
+        question: "What does int[] arr = new int[5] initialize the array elements to?",
+        options: [
+          "null",
+          "Random values",
+          "0",
+          "1"
+        ],
+        correctAnswer: 2,
+        explanation: "When you allocate a primitive array with 'new', Java automatically initializes all elements to their default values. For int, the default is 0."
       }
     ],
     recommendedChallengeId: "factorial-calc"
@@ -413,6 +687,23 @@ public class Main {
     }
 }
 \`\`\`
+
+---
+
+### The \`this\` Keyword
+\`this\` refers to the **current object** instance. It is used to:
+1. Resolve naming conflicts between instance fields and constructor parameters.
+2. Call another constructor in the same class (\`this(...)\`).
+
+---
+
+### Access Modifiers
+| Modifier | Accessible From |
+| :--- | :--- |
+| \`public\` | Everywhere |
+| \`private\` | Only within the class |
+| \`protected\` | Within the class and subclasses |
+| (default) | Within the same package |
 `,
     quiz: [
       {
@@ -439,5 +730,1219 @@ public class Main {
       }
     ],
     recommendedChallengeId: "simple-class"
+  },
+  {
+    id: "oop-2",
+    category: "Object-Oriented Programming",
+    title: "Encapsulation & Getters/Setters",
+    difficulty: "Intermediate",
+    xp: 110,
+    summary: "Protect object data using encapsulation, private fields, and controlled access methods.",
+    content: `### What is Encapsulation?
+**Encapsulation** is the mechanism of **hiding internal implementation details** of a class and exposing only what is necessary through a well-defined interface. It is one of the four core pillars of OOP.
+
+The key idea: **"Keep the data private, expose it through methods."**
+
+---
+
+### Why Encapsulate?
+1. **Data Protection**: Prevents external code from directly corrupting object state.
+2. **Flexibility**: You can change internal implementation without breaking external code.
+3. **Control**: Validate data before it's assigned (e.g., reject negative age).
+
+---
+
+### Implementing Encapsulation
+\`\`\`java
+class BankAccount {
+    private double balance;  // private field: not directly accessible outside
+
+    // Constructor
+    BankAccount(double initialBalance) {
+        if (initialBalance >= 0) {
+            this.balance = initialBalance;
+        }
+    }
+
+    // Getter: controlled read access
+    public double getBalance() {
+        return balance;
+    }
+
+    // Setter: controlled write access with validation
+    public void deposit(double amount) {
+        if (amount > 0) {
+            balance += amount;
+            System.out.println("Deposited: $" + amount);
+        } else {
+            System.out.println("Invalid deposit amount!");
+        }
+    }
+
+    public void withdraw(double amount) {
+        if (amount > 0 && amount <= balance) {
+            balance -= amount;
+        } else {
+            System.out.println("Insufficient funds or invalid amount!");
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        BankAccount acc = new BankAccount(1000.0);
+        acc.deposit(500.0);
+        System.out.println("Balance: $" + acc.getBalance()); // 1500.0
+        // acc.balance = -9999; // ERROR! private field
+    }
+}
+\`\`\`
+
+---
+
+### Standard Getter / Setter Pattern
+\`\`\`java
+class Person {
+    private String name;
+    private int age;
+
+    // Getter
+    public String getName() { return name; }
+
+    // Setter with validation
+    public void setAge(int age) {
+        if (age >= 0 && age <= 150) {
+            this.age = age;
+        }
+    }
+    public int getAge() { return age; }
+}
+\`\`\`
+
+> [!NOTE]
+> Naming convention: Getters are prefixed with \`get\`, setters with \`set\`. Boolean getters use \`is\` prefix (e.g., \`isActive()\`).
+`,
+    quiz: [
+      {
+        question: "What access modifier should fields typically be in an encapsulated class?",
+        options: [
+          "public",
+          "protected",
+          "private",
+          "static"
+        ],
+        correctAnswer: 2,
+        explanation: "Fields should be 'private' to prevent direct external access. Controlled access is then provided through public getter and setter methods."
+      },
+      {
+        question: "What is the primary benefit of using setters with validation logic?",
+        options: [
+          "It makes code run faster",
+          "It prevents invalid data from being assigned to fields",
+          "It makes fields public",
+          "It replaces constructors"
+        ],
+        correctAnswer: 1,
+        explanation: "Setters can validate input before assigning it to a field, ensuring the object always remains in a valid state (e.g., age cannot be negative)."
+      }
+    ],
+    recommendedChallengeId: "simple-class"
+  },
+  {
+    id: "oop-3",
+    category: "Object-Oriented Programming",
+    title: "Inheritance & Polymorphism",
+    difficulty: "Intermediate",
+    xp: 120,
+    summary: "Build powerful class hierarchies using inheritance and runtime polymorphism.",
+    content: `### Inheritance
+**Inheritance** allows a class (subclass/child) to inherit the fields and methods of another class (superclass/parent). This promotes code reuse and establishes an "is-a" relationship.
+
+\`\`\`java
+// Parent / Superclass
+class Animal {
+    String name;
+
+    Animal(String name) {
+        this.name = name;
+    }
+
+    void speak() {
+        System.out.println(name + " makes a sound.");
+    }
+}
+
+// Child / Subclass
+class Dog extends Animal {
+    String breed;
+
+    Dog(String name, String breed) {
+        super(name); // Call parent constructor
+        this.breed = breed;
+    }
+
+    @Override
+    void speak() {
+        System.out.println(name + " barks! Woof!");
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Dog d = new Dog("Rex", "Labrador");
+        d.speak(); // Rex barks! Woof!
+    }
+}
+\`\`\`
+
+---
+
+### The \`super\` Keyword
+- \`super()\` — calls the parent class constructor.
+- \`super.methodName()\` — calls the parent class's version of an overridden method.
+
+---
+
+### Method Overriding
+When a subclass provides a **different implementation** of a method already defined in its parent class, that's called **method overriding**. Key rules:
+1. Must have the **same method signature** (name + parameters).
+2. Must use the \`@Override\` annotation (recommended for clarity).
+3. Cannot have a more restrictive access modifier.
+
+---
+
+### Polymorphism
+**Polymorphism** means "many forms." In Java, it allows objects of different types to be treated through a common reference (the parent class or interface).
+
+\`\`\`java
+Animal a1 = new Dog("Rex", "Lab");
+Animal a2 = new Cat("Whiskers"); // Assume Cat extends Animal
+
+a1.speak(); // Rex barks! Woof!     (Dog's version)
+a2.speak(); // Whiskers meows!      (Cat's version)
+\`\`\`
+
+> [!NOTE]
+> The method called is determined at **runtime** based on the **actual type** of the object, not the reference type. This is called **dynamic dispatch** or **runtime polymorphism**.
+
+---
+
+### Inheritance vs. Composition
+- **Inheritance** ("is-a"): \`Dog is an Animal\`.
+- **Composition** ("has-a"): \`Car has an Engine\` (embed one object inside another).
+
+Prefer composition over inheritance when the relationship doesn't clearly fit "is-a".
+`,
+    quiz: [
+      {
+        question: "Which keyword is used to inherit from a class in Java?",
+        options: [
+          "implements",
+          "inherits",
+          "extends",
+          "super"
+        ],
+        correctAnswer: 2,
+        explanation: "'extends' is used to create a subclass that inherits from a parent class. 'implements' is used for interfaces."
+      },
+      {
+        question: "What does the @Override annotation indicate?",
+        options: [
+          "The method is called before the constructor",
+          "The method intentionally overrides a parent class method",
+          "The method is static",
+          "The method cannot be inherited"
+        ],
+        correctAnswer: 1,
+        explanation: "@Override tells the compiler that this method is intended to override a method in the parent class. If no matching method exists in the parent, a compilation error occurs — preventing typo bugs."
+      },
+      {
+        question: "What is runtime polymorphism in Java?",
+        options: [
+          "Calling methods at compile time",
+          "Method overloading with different parameter types",
+          "The ability to call overridden methods based on the actual object type at runtime",
+          "Hiding parent class methods"
+        ],
+        correctAnswer: 2,
+        explanation: "Runtime polymorphism (dynamic dispatch) allows a parent-type reference to call the overridden method of the actual subclass object, determined at runtime."
+      }
+    ],
+    recommendedChallengeId: "simple-class"
+  },
+  {
+    id: "exceptions-1",
+    category: "Exception Handling",
+    title: "Try-Catch & Exception Handling",
+    difficulty: "Intermediate",
+    xp: 95,
+    summary: "Write robust programs by gracefully catching and handling runtime errors.",
+    content: `### What is an Exception?
+An **exception** is an event that disrupts the normal flow of a program during execution. Instead of crashing, Java allows you to "catch" exceptions and handle them gracefully.
+
+---
+
+### The Try-Catch Block
+\`\`\`java
+try {
+    // Code that might throw an exception
+    int result = 10 / 0;
+} catch (ArithmeticException e) {
+    // Handle the specific exception
+    System.out.println("Error: " + e.getMessage());
+} finally {
+    // Runs ALWAYS, whether exception occurred or not
+    System.out.println("Execution complete.");
+}
+\`\`\`
+
+---
+
+### Common Built-in Exceptions
+| Exception | When it occurs |
+| :--- | :--- |
+| \`ArithmeticException\` | Division by zero |
+| \`NullPointerException\` | Using a null reference |
+| \`ArrayIndexOutOfBoundsException\` | Invalid array index |
+| \`NumberFormatException\` | Parsing invalid number string |
+| \`ClassCastException\` | Invalid type cast |
+| \`StackOverflowError\` | Infinite recursion |
+
+---
+
+### Multiple Catch Blocks
+You can handle different types of exceptions differently:
+\`\`\`java
+try {
+    int[] arr = new int[5];
+    arr[10] = 42; // throws ArrayIndexOutOfBoundsException
+} catch (ArrayIndexOutOfBoundsException e) {
+    System.out.println("Array error: " + e.getMessage());
+} catch (Exception e) {
+    System.out.println("General error: " + e.getMessage());
+}
+\`\`\`
+
+> [!NOTE]
+> Catch blocks are evaluated from top to bottom. Always catch **more specific** exceptions first. If you put \`Exception\` (generic) first, it will catch everything and the specific ones below become unreachable.
+
+---
+
+### Throwing Exceptions
+You can throw exceptions manually using the \`throw\` keyword:
+\`\`\`java
+public class AgeValidator {
+    static void validateAge(int age) {
+        if (age < 0 || age > 150) {
+            throw new IllegalArgumentException("Invalid age: " + age);
+        }
+        System.out.println("Valid age: " + age);
+    }
+
+    public static void main(String[] args) {
+        validateAge(25);   // Valid age: 25
+        validateAge(-1);   // throws IllegalArgumentException
+    }
+}
+\`\`\`
+
+---
+
+### Checked vs. Unchecked Exceptions
+- **Checked Exceptions**: Must be either caught or declared (e.g., \`IOException\`, \`SQLException\`).
+- **Unchecked Exceptions (RuntimeException)**: Not required to be caught (e.g., \`NullPointerException\`, \`ArithmeticException\`).
+`,
+    quiz: [
+      {
+        question: "What is the purpose of the 'finally' block in a try-catch statement?",
+        options: [
+          "It runs only when no exception is thrown",
+          "It runs only when an exception is thrown",
+          "It always runs, regardless of whether an exception occurred",
+          "It catches all remaining exceptions"
+        ],
+        correctAnswer: 2,
+        explanation: "The 'finally' block always executes after the try-catch block completes, whether or not an exception was thrown. It's commonly used for cleanup (closing files, database connections, etc.)."
+      },
+      {
+        question: "Which exception is thrown when you divide an integer by zero in Java?",
+        options: [
+          "NullPointerException",
+          "DivisionException",
+          "ArithmeticException",
+          "MathException"
+        ],
+        correctAnswer: 2,
+        explanation: "In Java, dividing an integer by zero throws an ArithmeticException with the message '/ by zero'. Note: floating-point division by zero results in Infinity, not an exception."
+      }
+    ],
+    recommendedChallengeId: "factorial-calc"
+  },
+  {
+    id: "strings-1",
+    category: "Java Basics",
+    title: "String Methods & Manipulation",
+    difficulty: "Beginner",
+    xp: 70,
+    summary: "Master Java's powerful String class and its essential built-in methods.",
+    content: `### Strings in Java
+A **String** in Java is a sequence of characters. Strings are objects of the \`String\` class and are **immutable** — once created, their value cannot be changed.
+
+\`\`\`java
+String greeting = "Hello, Java!";
+String name = new String("World"); // alternate form (less common)
+\`\`\`
+
+---
+
+### Essential String Methods
+| Method | Description | Example |
+| :--- | :--- | :--- |
+| \`.length()\` | Returns number of characters | \`"Hello".length()\` → 5 |
+| \`.charAt(i)\` | Character at index i | \`"Hi".charAt(0)\` → 'H' |
+| \`.toUpperCase()\` | Converts to uppercase | \`"hello".toUpperCase()\` → "HELLO" |
+| \`.toLowerCase()\` | Converts to lowercase | \`"JAVA".toLowerCase()\` → "java" |
+| \`.trim()\` | Removes leading/trailing spaces | \`"  hi  ".trim()\` → "hi" |
+| \`.substring(s,e)\` | Extracts substring | \`"Hello".substring(1,4)\` → "ell" |
+| \`.contains(str)\` | Checks if contains substring | \`"JavaJourney".contains("Java")\` → true |
+| \`.replace(old,new)\` | Replaces occurrences | \`"aaa".replace("a","b")\` → "bbb" |
+| \`.split(regex)\` | Splits into array | \`"a,b,c".split(",")\` → ["a","b","c"] |
+| \`.equals(str)\` | Compares content | \`"hi".equals("hi")\` → true |
+| \`.indexOf(str)\` | Index of first occurrence | \`"Java".indexOf("a")\` → 1 |
+
+---
+
+### String Comparison: \`==\` vs \`.equals()\`
+\`\`\`java
+String s1 = "Hello";
+String s2 = "Hello";
+String s3 = new String("Hello");
+
+System.out.println(s1 == s2);        // true  (same pool reference)
+System.out.println(s1 == s3);        // false (different objects!)
+System.out.println(s1.equals(s3));   // true  (same content — use this!)
+\`\`\`
+
+> [!WARNING]
+> Always use \`.equals()\` to compare String content, NOT \`==\`. The \`==\` operator checks if both variables point to the exact same object in memory, which can give unexpected results.
+
+---
+
+### StringBuilder (Mutable Strings)
+Since \`String\` is immutable, repeated concatenation is inefficient. Use \`StringBuilder\` for building strings dynamically:
+\`\`\`java
+StringBuilder sb = new StringBuilder();
+sb.append("Hello");
+sb.append(", ");
+sb.append("World!");
+System.out.println(sb.toString()); // Hello, World!
+\`\`\`
+`,
+    quiz: [
+      {
+        question: "Why should you use .equals() instead of == when comparing Java Strings?",
+        options: [
+          "== is slower than .equals()",
+          "== only compares character count, not content",
+          "== compares object references, not content, which can give incorrect results",
+          "There is no difference"
+        ],
+        correctAnswer: 2,
+        explanation: "== checks if two variables point to the same object in memory (reference equality). Two Strings with the same content can be different objects, so == might return false even when content is identical. Use .equals() for content comparison."
+      },
+      {
+        question: "What does 'Hello World'.substring(6, 11) return?",
+        options: [
+          "Hello",
+          "World",
+          "World!",
+          "ello W"
+        ],
+        correctAnswer: 1,
+        explanation: "substring(start, end) extracts characters from index 'start' (inclusive) to index 'end' (exclusive). 'Hello World'[6..11) = 'World'."
+      }
+    ],
+    recommendedChallengeId: "hello-world"
+  },
+  {
+    id: "methods-1",
+    category: "Java Basics",
+    title: "Methods & Return Types",
+    difficulty: "Beginner",
+    xp: 70,
+    summary: "Learn to write reusable code blocks with methods, parameters, and return values.",
+    content: `### What is a Method?
+A **method** is a named block of code that performs a specific task. Methods let you avoid code duplication by writing logic once and calling it many times.
+
+---
+
+### Method Anatomy
+\`\`\`java
+accessModifier returnType methodName(parameters) {
+    // method body
+    return value; // only if returnType != void
+}
+\`\`\`
+
+---
+
+### Void Methods (No Return Value)
+\`\`\`java
+public class Greeter {
+    // void method: prints but returns nothing
+    static void greet(String name) {
+        System.out.println("Hello, " + name + "!");
+    }
+
+    public static void main(String[] args) {
+        greet("Alice");   // Hello, Alice!
+        greet("Bob");     // Hello, Bob!
+    }
+}
+\`\`\`
+
+---
+
+### Methods with Return Values
+\`\`\`java
+public class Calculator {
+    // Returns the sum of two integers
+    static int add(int a, int b) {
+        return a + b;
+    }
+
+    // Returns true if a number is even
+    static boolean isEven(int n) {
+        return n % 2 == 0;
+    }
+
+    public static void main(String[] args) {
+        int sum = add(10, 25);
+        System.out.println("Sum: " + sum);         // Sum: 35
+        System.out.println(isEven(8));             // true
+    }
+}
+\`\`\`
+
+---
+
+### Method Overloading
+Java allows **multiple methods with the same name** but different parameters (different number or types):
+\`\`\`java
+static int multiply(int a, int b) { return a * b; }
+static double multiply(double a, double b) { return a * b; }
+static int multiply(int a, int b, int c) { return a * b * c; }
+\`\`\`
+The compiler automatically picks the right version based on the arguments passed. This is called **compile-time polymorphism**.
+
+---
+
+### Scope of Variables
+Variables declared inside a method are **local** — they only exist within that method's block and are destroyed when the method exits.
+
+> [!NOTE]
+> Use \`static\` on methods you call directly from \`main\` without creating an object instance. Non-static methods require an object to call them.
+`,
+    quiz: [
+      {
+        question: "What does a method with return type 'void' return?",
+        options: [
+          "0",
+          "null",
+          "Nothing — it performs an action but returns no value",
+          "An empty String"
+        ],
+        correctAnswer: 2,
+        explanation: "A void method performs actions (like printing) but does not return any value. You cannot assign its result to a variable."
+      },
+      {
+        question: "What is method overloading in Java?",
+        options: [
+          "Calling a method more than once",
+          "Having multiple methods with the same name but different parameter lists",
+          "Overriding a parent class method",
+          "Making a method run faster"
+        ],
+        correctAnswer: 1,
+        explanation: "Method overloading means defining multiple methods with the same name but different parameter types or counts. The correct version is selected at compile time based on arguments."
+      }
+    ],
+    recommendedChallengeId: "sum-array"
+  },
+  {
+    id: "static-keyword",
+    category: "Java Basics",
+    title: "Static Members & Utility Methods",
+    difficulty: "Beginner",
+    xp: 65,
+    summary: "Understand the static keyword for class-level fields, methods, and utility patterns.",
+    content: `### The \`static\` Keyword
+When a member (field or method) is declared \`static\`, it **belongs to the class itself**, not to any individual object. All objects of the class share the same static member.
+
+---
+
+### Static Fields (Class Variables)
+\`\`\`java
+class Counter {
+    static int count = 0;  // shared across ALL Counter instances
+
+    Counter() {
+        count++;  // each new object increments the shared count
+    }
+
+    static int getCount() {
+        return count;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        new Counter();
+        new Counter();
+        new Counter();
+        System.out.println(Counter.getCount()); // 3
+    }
+}
+\`\`\`
+
+---
+
+### Static Methods
+- Called on the **class**, not on an object: \`ClassName.methodName()\`.
+- Cannot access non-static (instance) fields/methods directly.
+- Ideal for **utility / helper** methods.
+
+\`\`\`java
+class MathUtils {
+    static int square(int n) { return n * n; }
+    static int cube(int n)   { return n * n * n; }
+    static double circleArea(double r) { return Math.PI * r * r; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(MathUtils.square(5));         // 25
+        System.out.println(MathUtils.circleArea(3.0));   // 28.27...
+    }
+}
+\`\`\`
+
+---
+
+### Static vs Instance
+| Feature | Static | Instance |
+| :--- | :--- | :--- |
+| Belongs to | Class | Each object |
+| Access via | ClassName.member | objectRef.member |
+| Memory | One copy | One copy per object |
+| Use case | Utilities, counters | Object state |
+
+---
+
+### The \`static\` Block
+Runs once when the class is first loaded — useful for static initialization:
+\`\`\`java
+class Config {
+    static String DB_URL;
+    static {
+        DB_URL = "jdbc:mysql://localhost:3306/mydb";
+        System.out.println("Config loaded!");
+    }
+}
+\`\`\`
+`,
+    quiz: [
+      {
+        question: "How do you call a static method 'calculate()' in a class 'MathHelper'?",
+        options: [
+          "new MathHelper().calculate()",
+          "MathHelper.calculate()",
+          "calculate(MathHelper)",
+          "static.calculate()"
+        ],
+        correctAnswer: 1,
+        explanation: "Static methods are called using the class name: ClassName.methodName(). You don't need to create an object instance."
+      },
+      {
+        question: "What happens to a static field when you create multiple objects of the same class?",
+        options: [
+          "Each object gets its own copy",
+          "The field is reset to zero each time",
+          "All objects share the same single copy",
+          "It throws a compilation error"
+        ],
+        correctAnswer: 2,
+        explanation: "Static fields are class-level — all instances share one copy. Changing it in one place changes it everywhere."
+      }
+    ],
+    recommendedChallengeId: "grade-calculator"
+  },
+  {
+    id: "interfaces-1",
+    category: "Object-Oriented Programming",
+    title: "Interfaces & Abstract Classes",
+    difficulty: "Intermediate",
+    xp: 130,
+    summary: "Define contracts with interfaces and create partial implementations with abstract classes.",
+    content: `### What is an Interface?
+An **interface** is a reference type in Java that defines a **contract** — a set of method signatures that any implementing class must provide. Interfaces enable powerful abstraction and multiple inheritance of type.
+
+\`\`\`java
+// Define the contract
+interface Drawable {
+    void draw();          // abstract by default
+    default String info() { return "I am drawable"; } // default method (Java 8+)
+}
+
+// Implement the contract
+class Circle implements Drawable {
+    double radius;
+
+    Circle(double radius) { this.radius = radius; }
+
+    @Override
+    public void draw() {
+        System.out.println("Drawing circle with radius " + radius);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Drawable d = new Circle(5.0);
+        d.draw();      // Drawing circle with radius 5.0
+        System.out.println(d.info()); // I am drawable
+    }
+}
+\`\`\`
+
+---
+
+### Key Interface Rules
+- All methods are \`public abstract\` by default (before Java 8).
+- All fields are \`public static final\` (constants).
+- A class can **implement multiple interfaces** (Java's answer to multiple inheritance).
+- Use \`implements\` keyword (not \`extends\`).
+
+---
+
+### Abstract Classes
+An **abstract class** is a class that **cannot be instantiated** and may contain:
+- Abstract methods (no body, must be overridden by subclasses).
+- Concrete methods (with body, shared by all subclasses).
+
+\`\`\`java
+abstract class Shape {
+    String color;
+
+    Shape(String color) { this.color = color; }
+
+    abstract double area();  // subclasses MUST implement this
+
+    void printInfo() {       // shared concrete method
+        System.out.println(color + " shape, area = " + area());
+    }
+}
+
+class Rectangle extends Shape {
+    double w, h;
+
+    Rectangle(String color, double w, double h) {
+        super(color);
+        this.w = w; this.h = h;
+    }
+
+    @Override
+    double area() { return w * h; }
+}
+\`\`\`
+
+---
+
+### Interface vs Abstract Class
+| Feature | Interface | Abstract Class |
+| :--- | :--- | :--- |
+| Multiple inheritance | Yes (multiple) | No (single) |
+| Constructor | No | Yes |
+| Fields | Constants only | Any fields |
+| Methods | Abstract + default | Abstract + concrete |
+| Use when | Defining a contract | Sharing base implementation |
+
+> [!NOTE]
+> Prefer **interfaces** to define capabilities (Runnable, Comparable, Serializable). Use **abstract classes** when sharing common implementation details among closely related classes.
+`,
+    quiz: [
+      {
+        question: "Which keyword does a class use to implement an interface?",
+        options: [
+          "extends",
+          "inherits",
+          "implements",
+          "uses"
+        ],
+        correctAnswer: 2,
+        explanation: "'implements' is used to implement an interface. 'extends' is for class inheritance. A class can implement multiple interfaces separated by commas."
+      },
+      {
+        question: "Can you instantiate an abstract class directly?",
+        options: [
+          "Yes, like any other class",
+          "No, you must create a concrete subclass that extends it",
+          "Yes, but only if it has no abstract methods",
+          "Only with the 'new abstract' keyword"
+        ],
+        correctAnswer: 1,
+        explanation: "Abstract classes cannot be instantiated. You must create a concrete (non-abstract) subclass that implements all abstract methods, then instantiate that subclass."
+      }
+    ],
+    recommendedChallengeId: "simple-class"
+  },
+  {
+    id: "collections-1",
+    category: "Collections & Data Structures",
+    title: "ArrayList & LinkedList",
+    difficulty: "Intermediate",
+    xp: 110,
+    summary: "Work with dynamic collections using ArrayList — Java's most-used data structure.",
+    content: `### Why Collections?
+Arrays have a **fixed size** set at creation time. Java's **Collections Framework** provides dynamic, resizable data structures.
+
+---
+
+### ArrayList
+\`ArrayList\` is a resizable array backed by an array internally. It is the most commonly used collection in Java.
+
+\`\`\`java
+import java.util.ArrayList;
+
+public class Main {
+    public static void main(String[] args) {
+        ArrayList<String> fruits = new ArrayList<>();
+
+        // Adding elements
+        fruits.add("Apple");
+        fruits.add("Banana");
+        fruits.add("Cherry");
+        fruits.add(1, "Mango"); // insert at index 1
+
+        System.out.println(fruits);           // [Apple, Mango, Banana, Cherry]
+        System.out.println(fruits.size());    // 4
+        System.out.println(fruits.get(2));    // Banana
+
+        // Removing
+        fruits.remove("Banana");              // by value
+        fruits.remove(0);                     // by index
+
+        // Iterating
+        for (String fruit : fruits) {
+            System.out.println(fruit);
+        }
+
+        // Checking
+        System.out.println(fruits.contains("Cherry")); // true
+    }
+}
+\`\`\`
+
+---
+
+### Key ArrayList Methods
+| Method | Description |
+| :--- | :--- |
+| \`add(val)\` | Append to end |
+| \`add(i, val)\` | Insert at index |
+| \`get(i)\` | Get element at index |
+| \`set(i, val)\` | Replace element at index |
+| \`remove(i)\` | Remove by index |
+| \`remove(obj)\` | Remove by value |
+| \`size()\` | Number of elements |
+| \`contains(val)\` | Check if present |
+| \`indexOf(val)\` | Index of first occurrence |
+| \`clear()\` | Remove all elements |
+| \`isEmpty()\` | Check if empty |
+
+---
+
+### Sorting an ArrayList
+\`\`\`java
+import java.util.ArrayList;
+import java.util.Collections;
+
+ArrayList<Integer> nums = new ArrayList<>();
+nums.add(5); nums.add(2); nums.add(8); nums.add(1);
+
+Collections.sort(nums);                    // [1, 2, 5, 8]
+Collections.sort(nums, Collections.reverseOrder()); // [8, 5, 2, 1]
+\`\`\`
+
+---
+
+### ArrayList vs Array
+| Feature | Array | ArrayList |
+| :--- | :--- | :--- |
+| Size | Fixed | Dynamic |
+| Type | Primitives + Objects | Objects only |
+| Syntax | \`int[] arr\` | \`ArrayList<Integer> list\` |
+| Built-in methods | None | Many (sort, contains, etc.) |
+
+> [!NOTE]
+> ArrayList cannot store primitive types directly (\`int\`, \`double\`). Use their wrapper classes: \`Integer\`, \`Double\`, \`Boolean\`, \`Character\`, etc.
+`,
+    quiz: [
+      {
+        question: "How do you declare an ArrayList of Strings in Java?",
+        options: [
+          "ArrayList list = new ArrayList();",
+          "ArrayList<String> list = new ArrayList<>();",
+          "String[] list = new ArrayList<>();",
+          "List<> list = new ArrayList<String>();"
+        ],
+        correctAnswer: 1,
+        explanation: "The correct modern syntax uses generics: ArrayList<String> list = new ArrayList<>(); The diamond operator <> infers the type from the left side."
+      },
+      {
+        question: "What does fruits.remove(0) do on an ArrayList?",
+        options: [
+          "Removes all elements equal to 0",
+          "Removes the element at index 0 (first element)",
+          "Sets the first element to null",
+          "Throws an exception"
+        ],
+        correctAnswer: 1,
+        explanation: "When you pass an int to remove(), it's treated as an index. remove(0) removes the element at index 0 (the first element). To remove by value, pass an Integer object: remove(Integer.valueOf(0))."
+      }
+    ],
+    recommendedChallengeId: "sum-array"
+  },
+  {
+    id: "collections-2",
+    category: "Collections & Data Structures",
+    title: "HashMap & HashSet",
+    difficulty: "Intermediate",
+    xp: 115,
+    summary: "Store and look up key-value pairs efficiently with HashMap, and manage unique elements with HashSet.",
+    content: `### HashMap
+A **HashMap** stores key-value pairs. Each key is unique, and each key maps to exactly one value. It provides O(1) average-time lookup, insertion, and deletion.
+
+\`\`\`java
+import java.util.HashMap;
+
+public class Main {
+    public static void main(String[] args) {
+        HashMap<String, Integer> scores = new HashMap<>();
+
+        // Insert / Update
+        scores.put("Alice", 95);
+        scores.put("Bob", 87);
+        scores.put("Charlie", 92);
+        scores.put("Alice", 98); // Updates Alice's score
+
+        // Retrieve
+        System.out.println(scores.get("Bob"));        // 87
+        System.out.println(scores.getOrDefault("Dave", 0)); // 0 (safe get)
+
+        // Check presence
+        System.out.println(scores.containsKey("Charlie")); // true
+        System.out.println(scores.containsValue(87));      // true
+
+        // Remove
+        scores.remove("Bob");
+
+        // Iterate over all entries
+        for (Map.Entry<String, Integer> entry : scores.entrySet()) {
+            System.out.println(entry.getKey() + " -> " + entry.getValue());
+        }
+        
+        System.out.println("Size: " + scores.size()); // 2
+    }
+}
+\`\`\`
+
+---
+
+### Key HashMap Methods
+| Method | Description |
+| :--- | :--- |
+| \`put(key, val)\` | Insert or update |
+| \`get(key)\` | Get value by key |
+| \`getOrDefault(key, def)\` | Get with fallback value |
+| \`remove(key)\` | Remove entry |
+| \`containsKey(key)\` | Check if key exists |
+| \`containsValue(val)\` | Check if value exists |
+| \`keySet()\` | Set of all keys |
+| \`values()\` | Collection of all values |
+| \`entrySet()\` | Set of key-value pairs |
+| \`size()\` | Number of entries |
+
+---
+
+### HashSet
+A **HashSet** stores unique elements with no duplicates and no guaranteed order:
+\`\`\`java
+import java.util.HashSet;
+
+HashSet<String> colors = new HashSet<>();
+colors.add("Red");
+colors.add("Blue");
+colors.add("Red");   // Duplicate — ignored!
+
+System.out.println(colors.size());        // 2
+System.out.println(colors.contains("Blue")); // true
+\`\`\`
+
+---
+
+### When to Use What
+| Structure | Use When |
+| :--- | :--- |
+| \`HashMap\` | Key-value lookups, counting frequencies |
+| \`HashSet\` | Storing unique values, fast membership checks |
+| \`ArrayList\` | Ordered sequence, index-based access |
+`,
+    quiz: [
+      {
+        question: "What happens when you call put() with a key that already exists in a HashMap?",
+        options: [
+          "It throws a DuplicateKeyException",
+          "It adds a second entry with the same key",
+          "It replaces the existing value for that key",
+          "It ignores the new value"
+        ],
+        correctAnswer: 2,
+        explanation: "HashMap keys are unique. Calling put() with an existing key replaces (overwrites) the old value with the new one. The old value is returned by put()."
+      },
+      {
+        question: "Which collection automatically prevents duplicate entries?",
+        options: [
+          "ArrayList",
+          "LinkedList",
+          "HashSet",
+          "HashMap"
+        ],
+        correctAnswer: 2,
+        explanation: "HashSet only stores unique values — adding a duplicate is simply ignored without error. HashMap keys are unique too, but it's a key-value structure."
+      }
+    ],
+    recommendedChallengeId: "palindrome"
+  },
+  {
+    id: "recursion-1",
+    category: "Algorithms",
+    title: "Recursion & Recursive Thinking",
+    difficulty: "Intermediate",
+    xp: 125,
+    summary: "Solve complex problems elegantly by having methods call themselves recursively.",
+    content: `### What is Recursion?
+**Recursion** is a technique where a method calls **itself** to solve a smaller version of the same problem. Every recursive solution has two parts:
+1. **Base Case**: The simplest case that stops the recursion.
+2. **Recursive Case**: The method calls itself with a simpler/smaller input.
+
+---
+
+### Classic Example: Factorial
+\`\`\`java
+public class Recursion {
+    static long factorial(int n) {
+        // Base case: factorial of 0 or 1 is 1
+        if (n <= 1) return 1;
+
+        // Recursive case: n! = n * (n-1)!
+        return n * factorial(n - 1);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(factorial(5)); // 120
+        // Call stack: 5 * 4 * 3 * 2 * 1 * 1
+    }
+}
+\`\`\`
+
+---
+
+### Example: Fibonacci
+\`\`\`java
+static int fibonacci(int n) {
+    if (n <= 1) return n; // base cases: fib(0)=0, fib(1)=1
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}
+\`\`\`
+
+---
+
+### Example: Sum of Digits
+\`\`\`java
+static int sumDigits(int n) {
+    if (n < 10) return n;             // base case: single digit
+    return (n % 10) + sumDigits(n / 10); // last digit + rest
+}
+// sumDigits(456) -> 6 + sumDigits(45) -> 6 + 5 + sumDigits(4) -> 15
+\`\`\`
+
+---
+
+### How the Call Stack Works
+Each recursive call adds a **frame** to the call stack. When the base case is reached, frames "unwind" and results propagate back up.
+
+> [!WARNING]
+> Infinite recursion (missing base case) causes a **StackOverflowError**! Always ensure:
+> 1. There is a valid base case.
+> 2. Each recursive call moves closer to the base case.
+
+---
+
+### Recursion vs Iteration
+| Aspect | Recursion | Iteration |
+| :--- | :--- | :--- |
+| Code elegance | Elegant for tree/graph | More verbose |
+| Memory | Uses call stack | Uses loop variable |
+| Risk | Stack overflow | Infinite loop |
+| Speed | Slower (function calls) | Generally faster |
+
+For most everyday tasks, prefer iteration. Use recursion for tree traversal, divide-and-conquer, and backtracking.
+`,
+    quiz: [
+      {
+        question: "What is the base case in a recursive method?",
+        options: [
+          "The largest input the method handles",
+          "The condition that stops the recursion without making another recursive call",
+          "The first recursive call in the method",
+          "The return type of the method"
+        ],
+        correctAnswer: 1,
+        explanation: "The base case is the stopping condition. Without it, recursion never terminates and causes a StackOverflowError. It's the simplest scenario the method handles directly."
+      },
+      {
+        question: "What error occurs when a recursive method never reaches its base case?",
+        options: [
+          "NullPointerException",
+          "ArrayIndexOutOfBoundsException",
+          "ArithmeticException",
+          "StackOverflowError"
+        ],
+        correctAnswer: 3,
+        explanation: "Infinite recursion fills up the call stack with frames until the JVM's stack memory runs out, causing a StackOverflowError."
+      }
+    ],
+    recommendedChallengeId: "fibonacci"
+  },
+  {
+    id: "generics-lambdas",
+    category: "Advanced Java",
+    title: "Generics & Lambda Expressions",
+    difficulty: "Advanced",
+    xp: 150,
+    summary: "Write type-safe reusable code with generics and concise functional code with lambdas.",
+    content: `### Generics
+**Generics** allow you to write classes and methods that work with **any data type** while maintaining **compile-time type safety**.
+
+\`\`\`java
+// Generic class — T is a type parameter (placeholder)
+class Box<T> {
+    private T value;
+
+    Box(T value) { this.value = value; }
+
+    T getValue() { return value; }
+
+    @Override
+    public String toString() { return "Box[" + value + "]"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Box<String> strBox = new Box<>("Hello");
+        Box<Integer> intBox = new Box<>(42);
+
+        System.out.println(strBox.getValue()); // Hello
+        System.out.println(intBox.getValue()); // 42
+    }
+}
+\`\`\`
+
+---
+
+### Generic Methods
+\`\`\`java
+// Works with any type T that implements Comparable
+static <T extends Comparable<T>> T max(T a, T b) {
+    return (a.compareTo(b) >= 0) ? a : b;
+}
+
+System.out.println(max(10, 25));        // 25
+System.out.println(max("apple", "zebra")); // zebra
+\`\`\`
+
+---
+
+### Lambda Expressions (Java 8+)
+A **lambda** is a concise way to represent a single-method interface (functional interface) as an anonymous function.
+
+\`\`\`java
+// Before lambdas — anonymous class
+Runnable r = new Runnable() {
+    @Override
+    public void run() {
+        System.out.println("Running!");
+    }
+};
+
+// With lambda — much cleaner!
+Runnable r = () -> System.out.println("Running!");
+r.run(); // Running!
+\`\`\`
+
+---
+
+### Lambdas with Collections
+\`\`\`java
+import java.util.Arrays;
+import java.util.List;
+
+List<Integer> nums = Arrays.asList(5, 2, 8, 1, 9, 3);
+
+// Sort with lambda comparator
+nums.sort((a, b) -> a - b); // ascending
+System.out.println(nums);   // [1, 2, 3, 5, 8, 9]
+
+// forEach with lambda
+nums.forEach(n -> System.out.print(n + " "));
+\`\`\`
+
+---
+
+### Common Functional Interfaces
+| Interface | Method | Lambda |
+| :--- | :--- | :--- |
+| \`Runnable\` | \`void run()\` | \`() -> ...\` |
+| \`Comparator<T>\` | \`int compare(T,T)\` | \`(a,b) -> a-b\` |
+| \`Predicate<T>\` | \`boolean test(T)\` | \`x -> x > 0\` |
+| \`Function<T,R>\` | \`R apply(T)\` | \`x -> x*2\` |
+| \`Consumer<T>\` | \`void accept(T)\` | \`x -> print(x)\` |
+`,
+    quiz: [
+      {
+        question: "What is the main benefit of using generics in Java?",
+        options: [
+          "They make code run faster",
+          "They allow any number of parameters",
+          "They provide compile-time type safety while keeping code reusable",
+          "They replace the need for interfaces"
+        ],
+        correctAnswer: 2,
+        explanation: "Generics let you write a single class/method that works with many types while catching type errors at compile time (before runtime), preventing ClassCastExceptions."
+      },
+      {
+        question: "Which syntax correctly represents a lambda that takes two ints and returns their sum?",
+        options: [
+          "lambda (a, b) { return a + b; }",
+          "(int a, int b) => a + b",
+          "(a, b) -> a + b",
+          "function(a, b) -> return a + b"
+        ],
+        correctAnswer: 2,
+        explanation: "Java lambda syntax is: (parameters) -> expression or (parameters) -> { statements; }. For a sum: (a, b) -> a + b"
+      }
+    ],
+    recommendedChallengeId: "palindrome"
   }
 ];

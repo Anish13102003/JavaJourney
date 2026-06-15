@@ -14,7 +14,7 @@ export function runJavaCode(javaCode, inputs = []) {
   class ScannerMock {
     next() {
       if (inputIndex < inputs.length) {
-        return inputs[inputIndex++];
+        return String(inputs[inputIndex++]).trim();
       }
       return "";
     }
@@ -22,26 +22,42 @@ export function runJavaCode(javaCode, inputs = []) {
       return this.next();
     }
     nextInt() {
-      return parseInt(this.next(), 10) || 0;
+      const val = parseInt(this.next(), 10);
+      return isNaN(val) ? 0 : val;
     }
     nextDouble() {
-      return parseFloat(this.next()) || 0.0;
+      const val = parseFloat(this.next());
+      return isNaN(val) ? 0.0 : val;
+    }
+    nextFloat() {
+      return this.nextDouble();
+    }
+    nextLong() {
+      return this.nextInt();
     }
     nextBoolean() {
       return this.next().toLowerCase() === "true";
     }
+    hasNext() {
+      return inputIndex < inputs.length;
+    }
+    hasNextInt() {
+      return inputIndex < inputs.length;
+    }
+    close() {}
   }
 
   // Console mock implementation
   const consoleMock = {
     log: (...args) => {
-      stdout.push(args.join(" "));
+      stdout.push(args.map(a => String(a)).join(" "));
     },
     print: (...args) => {
+      const text = args.map(a => String(a)).join(" ");
       if (stdout.length === 0) {
-        stdout.push(args.join(" "));
+        stdout.push(text);
       } else {
-        stdout[stdout.length - 1] += args.join(" ");
+        stdout[stdout.length - 1] += text;
       }
     }
   };
@@ -58,47 +74,115 @@ export function runJavaCode(javaCode, inputs = []) {
     // 2. Pre-process and transpile Java code to Javascript
     let jsCode = javaCode;
 
-    // Clean comments
-    jsCode = jsCode.replace(/\/\*[\s\S]*?\*\/|([^\\:]|^)\/\/.*$/gm, '$1');
+    // Remove import statements (not needed in JS)
+    jsCode = jsCode.replace(/^import\s+.*?;\s*$/gm, '');
 
-    // Replace System.out.println
-    jsCode = jsCode.replace(/System\.out\.println\s*\((.*?)\);/g, "__console.log($1);");
-    // Replace System.out.print
-    jsCode = jsCode.replace(/System\.out\.print\s*\((.*?)\);/g, "__console.print($1);");
+    // Clean comments (single-line and multi-line)
+    jsCode = jsCode.replace(/\/\*[\s\S]*?\*\//g, '');
+    jsCode = jsCode.replace(/([^\\:]|^)\/\/.*$/gm, '$1');
 
-    // Replace Scanner declarations
-    jsCode = jsCode.replace(/Scanner\s+\w+\s*=\s*new\s+Scanner\s*\(\s*System\.in\s*\)\s*;/g, "let scanner = new __Scanner();");
-    // Replace Scanner usage (common variable names scanner, input, in)
-    jsCode = jsCode.replace(/\b(scanner|input|in)\.nextInt\(\)/g, "scanner.nextInt()");
-    jsCode = jsCode.replace(/\b(scanner|input|in)\.nextDouble\(\)/g, "scanner.nextDouble()");
-    jsCode = jsCode.replace(/\b(scanner|input|in)\.nextLine\(\)/g, "scanner.nextLine()");
-    jsCode = jsCode.replace(/\b(scanner|input|in)\.next\(\)/g, "scanner.next()");
-    jsCode = jsCode.replace(/\b(scanner|input|in)\.nextBoolean\(\)/g, "scanner.nextBoolean()");
+    // Replace System.out.println with concatenation support
+    jsCode = jsCode.replace(/System\.out\.println\s*\(([\s\S]*?)\);\s*/g, "__console.log($1);\n");
+    // Replace System.out.print (no newline)
+    jsCode = jsCode.replace(/System\.out\.print\s*\(([\s\S]*?)\);\s*/g, "__console.print($1);\n");
+    // Replace System.out.printf
+    jsCode = jsCode.replace(/System\.out\.printf\s*\(([\s\S]*?)\);\s*/g, "__console.log($1);\n");
+
+    // Replace Scanner declarations — support any variable name
+    jsCode = jsCode.replace(/Scanner\s+(\w+)\s*=\s*new\s+Scanner\s*\(\s*System\.in\s*\)\s*;/g, (match, varName) => {
+      return `let ${varName} = new __Scanner();`;
+    });
+
+    // Replace Scanner method calls — support many variable names
+    const scannerMethodReplace = (code) => {
+      // Match any identifier followed by scanner methods
+      code = code.replace(/\b(\w+)\.nextInt\(\)/g, (match, varName) => {
+        return `${varName}.nextInt()`;
+      });
+      code = code.replace(/\b(\w+)\.nextDouble\(\)/g, (match, varName) => {
+        return `${varName}.nextDouble()`;
+      });
+      code = code.replace(/\b(\w+)\.nextFloat\(\)/g, (match, varName) => {
+        return `${varName}.nextFloat()`;
+      });
+      code = code.replace(/\b(\w+)\.nextLong\(\)/g, (match, varName) => {
+        return `${varName}.nextLong()`;
+      });
+      code = code.replace(/\b(\w+)\.nextLine\(\)/g, (match, varName) => {
+        return `${varName}.nextLine()`;
+      });
+      code = code.replace(/\b(\w+)\.next\(\)/g, (match, varName) => {
+        return `${varName}.next()`;
+      });
+      code = code.replace(/\b(\w+)\.nextBoolean\(\)/g, (match, varName) => {
+        return `${varName}.nextBoolean()`;
+      });
+      code = code.replace(/\b(\w+)\.hasNext\(\)/g, (match, varName) => {
+        return `${varName}.hasNext()`;
+      });
+      code = code.replace(/\b(\w+)\.hasNextInt\(\)/g, (match, varName) => {
+        return `${varName}.hasNextInt()`;
+      });
+      code = code.replace(/\b(\w+)\.close\(\)/g, '');
+      return code;
+    };
+    jsCode = scannerMethodReplace(jsCode);
 
     // Replace Array creations
     // int[] arr = new int[5]; -> let arr = new Array(5).fill(0);
-    jsCode = jsCode.replace(/(?:int|double|float|long|short|byte|boolean|char|String)\[\]\s+(\w+)\s*=\s*new\s+(?:int|double|float|long|short|byte|boolean|char|String)\[(.*?)\]\s*;/g, "let $1 = new Array($2).fill(0);");
+    jsCode = jsCode.replace(
+      /(?:int|double|float|long|short|byte|boolean|char|String)\[\]\s+(\w+)\s*=\s*new\s+(?:int|double|float|long|short|byte|boolean|char|String)\[(.*?)\]\s*;/g,
+      "let $1 = new Array($2).fill(0);"
+    );
     // int[] arr = {1, 2, 3}; -> let arr = [1, 2, 3];
-    jsCode = jsCode.replace(/(?:int|double|float|long|short|byte|boolean|char|String)\[\]\s+(\w+)\s*=\s*\{(.*?)\}\s*;/g, "let $1 = [$2];");
+    jsCode = jsCode.replace(
+      /(?:int|double|float|long|short|byte|boolean|char|String)\[\]\s+(\w+)\s*=\s*\{(.*?)\}\s*;/g,
+      "let $1 = [$2];"
+    );
 
-    // Replace basic primitive declarations
+    // Replace String.valueOf() calls
+    jsCode = jsCode.replace(/String\.valueOf\s*\((.*?)\)/g, 'String($1)');
+    // Replace Integer.parseInt() calls
+    jsCode = jsCode.replace(/Integer\.parseInt\s*\((.*?)\)/g, 'parseInt($1, 10)');
+    // Replace Double.parseDouble()
+    jsCode = jsCode.replace(/Double\.parseDouble\s*\((.*?)\)/g, 'parseFloat($1)');
+    // Replace Math methods
+    jsCode = jsCode.replace(/Math\.(abs|ceil|floor|round|sqrt|pow|max|min|log|PI)/g, 'Math.$1');
+
+    // Replace String operations
+    jsCode = jsCode.replace(/\.length\(\)/g, '.length');
+    // StringBuilder support
+    jsCode = jsCode.replace(/new\s+StringBuilder\(\)/g, 'new __StringBuilder()');
+    jsCode = jsCode.replace(/new\s+StringBuilder\((.*?)\)/g, 'new __StringBuilder($1)');
+
+    // Replace basic primitive type declarations
     // Format: double price = 10.99; -> let price = 10.99;
-    // We avoid matching keywords like "return", "class", etc.
-    jsCode = jsCode.replace(/\b(?:int|double|float|long|short|byte|boolean|char|String|var)\s+(\w+)\s*=\s*(.*?);/g, "let $1 = $2;");
+    jsCode = jsCode.replace(
+      /\b(?:int|double|float|long|short|byte|boolean|char|String|var)\s+(\w+)\s*=\s*(.*?);/g,
+      "let $1 = $2;"
+    );
     // Format: int x; -> let x;
-    jsCode = jsCode.replace(/\b(?:int|double|float|long|short|byte|boolean|char|String)\s+(\w+)\s*;/g, "let $1;");
+    jsCode = jsCode.replace(
+      /\b(?:int|double|float|long|short|byte|boolean|char|String)\s+(\w+)\s*;/g,
+      "let $1;"
+    );
 
     // Transpile loops: for(int i=0;...) -> for(let i=0;...)
-    jsCode = jsCode.replace(/for\s*\(\s*(?:int|double|float|long|short|byte|boolean|char|String|var)\s+(\w+)/g, "for (let $1");
+    jsCode = jsCode.replace(
+      /for\s*\(\s*(?:int|double|float|long|short|byte|boolean|char|String|var)\s+(\w+)/g,
+      "for (let $1"
+    );
 
     // Class parsing and Constructor / Method conversion
-    // Java constructors have same name as class. We can find classes and rewrite constructors.
-    const classRegex = /class\s+(\w+)\s*\{/g;
+    const classRegex = /class\s+(\w+)\s*(?:extends\s+\w+)?\s*\{/g;
     let match;
     const classes = [];
     while ((match = classRegex.exec(jsCode)) !== null) {
       classes.push(match[1]);
     }
+
+    // Handle inheritance: class Dog extends Animal -> class Dog extends Animal
+    // (already valid JS class syntax — keep it)
 
     classes.forEach(className => {
       // Find constructor: className(...) { and replace with constructor(...) {
@@ -106,60 +190,71 @@ export function runJavaCode(javaCode, inputs = []) {
       jsCode = jsCode.replace(constructorRegex, "constructor($1) {");
     });
 
-    // Replace Java method definitions (non-constructors, non-main)
+    // Replace Java method definitions
     // E.g., void bark() -> bark()
     // E.g., int add(int a, int b) -> add(a, b)
-    // Avoid modifying main method
-    jsCode = jsCode.replace(/\b(?:public|private|protected|static|\s)*(?:void|int|double|float|long|short|byte|char|String|boolean|\w+)\s+(\w+)\s*\((.*?)\)\s*\{/g, (match, methodName, args) => {
-      if (methodName === "main") {
-        return "main(args) {";
+    jsCode = jsCode.replace(
+      /\b(?:public|private|protected|static|\s)*(?:void|int|double|float|long|short|byte|char|String|boolean|\w+)\s+(\w+)\s*\((.*?)\)\s*\{/g,
+      (match, methodName, args) => {
+        if (methodName === "main") {
+          return "main(args) {";
+        }
+        // Clean args type annotations, e.g. "int a, String b" -> "a, b"
+        const cleanArgs = args
+          .replace(/(?:int|double|float|long|short|byte|boolean|char|String|\w+\[\])\s+(\w+)/g, "$1")
+          .trim();
+        return `${methodName}(${cleanArgs}) {`;
       }
-      // Clean args type annotations, e.g. "int a, String b" -> "a, b"
-      const cleanArgs = args.replace(/(?:int|double|float|long|short|byte|boolean|char|String)\s+(\w+)/g, "$1");
-      return `${methodName}(${cleanArgs}) {`;
-    });
+    );
 
-    // String operations mappings
-    // .length() -> .length (JavaScript uses .length property for strings)
-    // We do a simple replacement for string length calls
-    jsCode = jsCode.replace(/\.length\(\)/g, ".length");
+    // Replace static method invocations that reference the class: ClassName.method() in static context
+    // (handled by class instantiation below)
 
-    // 3. Prevent infinite loops (Instrument for loop control)
-    // Inject a counter check in all loops
-    let loopId = 0;
+    // 3. Prevent infinite loops — inject counter check
     const loopCheckCode = `
-      if (__loopCount++ > 50000) {
-        throw new Error("Time Limit Exceeded: Infinite loop detected or program execution took too long!");
+      if (__loopCount++ > 100000) {
+        throw new Error("Time Limit Exceeded: Infinite loop detected or execution took too long!");
       }
     `;
-    
-    // Inject loopCount tracker at the beginning of main execution
-    // Locate the start of loops: while, for, do-while and inject checking code
-    jsCode = jsCode.replace(/(\bwhile\s*\(.*?\)\s*\{|\bfor\s*\(.*?\)\s*\{|\bdo\s*\{)/g, (match) => {
-      return `${match} ${loopCheckCode}`;
-    });
 
-    // 4. Wrap and run the code
-    // We find the main class and call its main method.
-    // If multiple classes, we find the one with main method.
+    jsCode = jsCode.replace(
+      /(\bwhile\s*\(.*?\)\s*\{|\bfor\s*\(.*?\)\s*\{|\bdo\s*\{)/g,
+      (match) => `${match} ${loopCheckCode}`
+    );
+
+    // 4. Determine main class
     let mainClass = classes[0] || "Main";
-    // Check which class has main method
     classes.forEach(cls => {
       const classBodyStart = jsCode.indexOf(`class ${cls}`);
       if (classBodyStart !== -1) {
         const nextMain = jsCode.indexOf("main", classBodyStart);
-        // simple heuristic: if main is found after class definition
-        if (nextMain !== -1 && (classes.length === 1 || nextMain - classBodyStart < 2000)) {
+        if (nextMain !== -1 && (classes.length === 1 || nextMain - classBodyStart < 3000)) {
           mainClass = cls;
         }
       }
     });
 
+    // StringBuilder shim
+    const stringBuilderShim = `
+      class __StringBuilder {
+        constructor(init = "") { this._str = String(init); }
+        append(val) { this._str += String(val); return this; }
+        insert(idx, val) { this._str = this._str.slice(0, idx) + String(val) + this._str.slice(idx); return this; }
+        delete(start, end) { this._str = this._str.slice(0, start) + this._str.slice(end); return this; }
+        reverse() { this._str = this._str.split('').reverse().join(''); return this; }
+        toString() { return this._str; }
+        length() { return this._str.length; }
+        charAt(i) { return this._str[i]; }
+      }
+    `;
+
+    // 5. Wrap and execute
     const executionWrapper = `
       let __loopCount = 0;
+      ${stringBuilderShim}
       ${jsCode}
       
-      // Instantiate and run
+      // Instantiate and run the main class
       try {
         const programInstance = new ${mainClass}();
         if (typeof programInstance.main === 'function') {
@@ -174,12 +269,23 @@ export function runJavaCode(javaCode, inputs = []) {
       }
     `;
 
-    // Safe execution sandbox
+    // Safe execution sandbox using Function constructor
     const runner = new Function("__console", "__Scanner", executionWrapper);
     runner(consoleMock, ScannerMock);
 
   } catch (error) {
-    stderr.push(error.message);
+    // Provide user-friendly error messages
+    let errMsg = error.message || String(error);
+    // Translate common JS errors to Java-style messages
+    if (errMsg.includes("is not defined")) {
+      const varName = errMsg.match(/(\w+) is not defined/)?.[1];
+      errMsg = `Compilation Error: Variable or method '${varName}' is not defined. Check spelling and scope.`;
+    } else if (errMsg.includes("is not a function")) {
+      errMsg = `Runtime Error: ${errMsg}. Ensure the method signature is correct.`;
+    } else if (errMsg.includes("Cannot read propert")) {
+      errMsg = `NullPointerException: Attempted to call a method on a null reference.`;
+    }
+    stderr.push(errMsg);
   }
 
   return {
